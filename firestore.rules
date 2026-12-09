@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) ||
+        existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function hasActiveStaff(userId, staffId) {
+      return isValidId(staffId) && (
+        exists(/databases/$(database)/documents/users/$(userId)/staff/$(staffId)) ||
+        existsAfter(/databases/$(database)/documents/users/$(userId)/staff/$(staffId))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isValidSignatureOption(opt) {
+      return opt is map &&
+        opt.keys().hasAll(['id', 'label', 'enabled']) &&
+        opt.keys().hasOnly(['id', 'label', 'enabled']) &&
+        opt.id is string && opt.id.size() >= 1 && opt.id.size() <= 40 &&
+        opt.label is string && opt.label.size() <= 80 &&
+        opt.enabled is bool;
+    }
+
+    function isValidSignatureOptionsList(data) {
+      return !('signatureOptions' in data) || (
+        data.signatureOptions is list &&
+        data.signatureOptions.size() <= 6 &&
+        (data.signatureOptions.size() == 0 || isValidSignatureOption(data.signatureOptions[0])) &&
+        (data.signatureOptions.size() <= 1 || isValidSignatureOption(data.signatureOptions[1])) &&
+        (data.signatureOptions.size() <= 2 || isValidSignatureOption(data.signatureOptions[2])) &&
+        (data.signatureOptions.size() <= 3 || isValidSignatureOption(data.signatureOptions[3])) &&
+        (data.signatureOptions.size() <= 4 || isValidSignatureOption(data.signatureOptions[4])) &&
+        (data.signatureOptions.size() <= 5 || isValidSignatureOption(data.signatureOptions[5]))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'seededDefaults', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'email', 'displayName', 'seededDefaults', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.email is string && data.email.size() <= 256 &&
+        isOptionalString(data, 'displayName', 128) &&
+        data.seededDefaults is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanySettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyName', 'companyAddress', 'companyPhone',
+          'sheetTitle', 'col7Label', 'preparedByLabel', 'verifiedByLabel',
+          'approvedByLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'companyName', 'companyAddress', 'companyPhone',
+          'sheetTitle', 'col7Label', 'preparedByLabel', 'supervisorLabel',
+          'verifiedByLabel', 'approvedByLabel', 'showPreparedBy',
+          'showSupervisor', 'showIncharge', 'showManagingDirector',
+          'signatureOptions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 150 &&
+        data.companyAddress is string && data.companyAddress.size() <= 250 &&
+        data.companyPhone is string && data.companyPhone.size() <= 50 &&
+        data.sheetTitle is string && data.sheetTitle.size() <= 150 &&
+        data.col7Label is string && data.col7Label.size() <= 60 &&
+        data.preparedByLabel is string && data.preparedByLabel.size() <= 80 &&
+        isOptionalString(data, 'supervisorLabel', 80) &&
+        data.verifiedByLabel is string && data.verifiedByLabel.size() <= 80 &&
+        data.approvedByLabel is string && data.approvedByLabel.size() <= 80 &&
+        isOptionalBool(data, 'showPreparedBy') &&
+        isOptionalBool(data, 'showSupervisor') &&
+        isOptionalBool(data, 'showIncharge') &&
+        isOptionalBool(data, 'showManagingDirector') &&
+        isValidSignatureOptionsList(data) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cardNo', 'designation', 'name',
+          'defaultBasicSalary', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'cardNo', 'designation', 'name', 'defaultBasicSalary',
+          'accountNumber', 'phone', 'nidNumber', 'joiningDate', 'otherNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.cardNo is string && data.cardNo.size() >= 1 && data.cardNo.size() <= 32 &&
+        data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.defaultBasicSalary is number && data.defaultBasicSalary >= 0 && data.defaultBasicSalary <= 10000000 &&
+        isOptionalString(data, 'accountNumber', 64) &&
+        isOptionalString(data, 'phone', 32) &&
+        isOptionalString(data, 'nidNumber', 40) &&
+        isOptionalString(data, 'joiningDate', 20) &&
+        isOptionalString(data, 'otherNote', 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFormerStaffMember(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cardNo', 'designation', 'name', 'defaultBasicSalary',
+          'archivedDate', 'departureReason', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'cardNo', 'designation', 'name', 'defaultBasicSalary',
+          'accountNumber', 'phone', 'nidNumber', 'joiningDate', 'otherNote',
+          'archivedDate', 'departureReason', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.cardNo is string && data.cardNo.size() >= 1 && data.cardNo.size() <= 32 &&
+        data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.defaultBasicSalary is number && data.defaultBasicSalary >= 0 && data.defaultBasicSalary <= 10000000 &&
+        isOptionalString(data, 'accountNumber', 64) &&
+        isOptionalString(data, 'phone', 32) &&
+        isOptionalString(data, 'nidNumber', 40) &&
+        isOptionalString(data, 'joiningDate', 20) &&
+        isOptionalString(data, 'otherNote', 200) &&
+        data.archivedDate is string && data.archivedDate.size() <= 20 && data.archivedDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.departureReason in ['resignation', 'discharge', 'dismissal', 'absconding', 'resigned', 'absconded', 'other'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlySalaryEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'monthKey', 'staffId', 'basicSalary', 'overtime',
+          'allowance', 'replacementDuty', 'bonus', 'replacementDeduction',
+          'otherDeduction', 'remarks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'monthKey', 'staffId', 'basicSalary', 'overtime',
+          'allowance', 'replacementDuty', 'bonus', 'replacementDeduction',
+          'otherDeduction', 'remarks', 'signatureText', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+        isValidId(data.staffId) &&
+        data.basicSalary is number && data.basicSalary >= 0 && data.basicSalary <= 10000000 &&
+        data.overtime is number && data.overtime >= 0 && data.overtime <= 10000000 &&
+        data.allowance is number && data.allowance >= 0 && data.allowance <= 10000000 &&
+        data.replacementDuty is number && data.replacementDuty >= 0 && data.replacementDuty <= 10000000 &&
+        data.bonus is number && data.bonus >= 0 && data.bonus <= 10000000 &&
+        data.replacementDeduction is number && data.replacementDeduction >= 0 && data.replacementDeduction <= 10000000 &&
+        data.otherDeduction is number && data.otherDeduction >= 0 && data.otherDeduction <= 10000000 &&
+        data.remarks is string && data.remarks.size() <= 250 &&
+        isOptionalString(data, 'signatureText', 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'period', 'periodKey', 'staffId',
+          'mainDuty', 'overtime', 'replacementDuty', 'remarks',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'period', 'periodKey', 'staffId',
+          'mainDuty', 'overtime', 'replacementDuty',
+          'replacementDeductionDuty', 'remarks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.period in ['daily', 'weekly', 'monthly'] &&
+        data.periodKey is string && data.periodKey.size() >= 7 && data.periodKey.size() <= 16 && data.periodKey.matches('^\\d{4}-\\d{2}(-\\d{2})?$') &&
+        isValidId(data.staffId) &&
+        data.mainDuty is number && data.mainDuty >= 0 && data.mainDuty <= 10000 &&
+        data.overtime is number && data.overtime >= 0 && data.overtime <= 10000 &&
+        data.replacementDuty is number && data.replacementDuty >= 0 && data.replacementDuty <= 10000 &&
+        (!('replacementDeductionDuty' in data) || (data.replacementDeductionDuty is number && data.replacementDeductionDuty >= 0 && data.replacementDeductionDuty <= 10000)) &&
+        data.remarks is string && data.remarks.size() <= 250 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'staffId', 'startDate', 'endDate',
+          'recordType', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'staffId', 'startDate', 'endDate',
+          'recordType', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.staffId) &&
+        data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.endDate is string && data.endDate.size() <= 16 && (data.endDate == '' || data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')) &&
+        data.recordType in ['leave', 'absent'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'seededDefaults', 'updatedAt']);
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(settingId) &&
+          settingId == 'company' &&
+          isValidCompanySettings(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(settingId) &&
+          settingId == 'company' &&
+          isValidCompanySettings(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyName', 'companyAddress', 'companyPhone', 'sheetTitle',
+            'col7Label', 'preparedByLabel', 'supervisorLabel', 'verifiedByLabel',
+            'approvedByLabel', 'showPreparedBy', 'showSupervisor', 'showIncharge',
+            'showManagingDirector', 'signatureOptions', 'updatedAt'
+          ]);
+      }
+
+      match /staff/{staffId} {
+        allow get: if isOwner(userId) && isValidId(staffId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'cardNo', 'designation', 'name', 'defaultBasicSalary',
+            'accountNumber', 'phone', 'nidNumber', 'joiningDate',
+            'otherNote', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(staffId);
+      }
+
+      match /formerStaff/{formerId} {
+        allow get: if isOwner(userId) && isValidId(formerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(formerId) &&
+          isValidFormerStaffMember(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(formerId) &&
+          isValidFormerStaffMember(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'departureReason', 'otherNote', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(formerId);
+      }
+
+      match /monthlySalaryEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidMonthlySalaryEntry(incoming(), userId) &&
+          entryId == incoming().monthKey + '__' + incoming().staffId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId) &&
+          hasActiveStaff(userId, incoming().staffId);
+        allow update: if isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidMonthlySalaryEntry(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().monthKey == existing().monthKey &&
+          incoming().staffId == existing().staffId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'basicSalary', 'overtime', 'allowance', 'replacementDuty',
+            'bonus', 'replacementDeduction', 'otherDeduction',
+            'remarks', 'signatureText', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /workLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidWorkLog(incoming(), userId) &&
+          logId == incoming().period + '__' + incoming().periodKey + '__' + incoming().staffId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId) &&
+          hasActiveStaff(userId, incoming().staffId);
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidWorkLog(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().period == existing().period &&
+          incoming().periodKey == existing().periodKey &&
+          incoming().staffId == existing().staffId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mainDuty', 'overtime', 'replacementDuty',
+            'replacementDeductionDuty', 'remarks', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /leaves/{leaveId} {
+        allow get: if isOwner(userId) && isValidId(leaveId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(leaveId) &&
+          isValidLeaveRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspace(userId) &&
+          hasActiveStaff(userId, incoming().staffId);
+        allow update: if isOwner(userId) &&
+          isValidId(leaveId) &&
+          isValidLeaveRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().staffId == existing().staffId ||
+            hasActiveStaff(userId, incoming().staffId)
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'staffId', 'startDate', 'endDate', 'recordType', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(leaveId);
+      }
+    }
+  }
+}

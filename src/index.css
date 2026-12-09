@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  input,
+  button,
+  select,
+  textarea {
+    font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-numeric {
+  font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print Styles for A4 Landscape PDF Generation */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  html,
+  body,
+  #root,
+  #root > div,
+  main {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-family: sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+
+  .print-only-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-only-container,
+  .print-only-container * {
+    font-family: sans-serif !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+  }
+
+  .print-table {
+    width: 100% !important;
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+  }
+
+  .print-table th,
+  .print-table td {
+    padding: 4px 3px !important;
+    border-color: #334155 !important;
+  }
+
+  .print-table th {
+    white-space: nowrap !important;
+  }
+
+  .print-table thead {
+    display: table-header-group;
+  }
+
+  .print-table thead tr,
+  .print-table tfoot tr {
+    background-color: #f1f5f9 !important;
+  }
+
+  .print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-signature-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

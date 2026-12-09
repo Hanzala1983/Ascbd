@@ -1,0 +1,510 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace metadata for an authenticated payroll administrator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the workspace owner.",
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the workspace owner.",
+          "maxLength": 128
+        },
+        "seededDefaults": {
+          "type": "boolean",
+          "description": "Whether initial data or migration has been completed for this workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "seededDefaults",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanySettingsDoc": {
+      "title": "CompanySettingsDoc",
+      "description": "Company letterhead, column labels, and signature configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "companyAddress": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "companyPhone": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "sheetTitle": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "col7Label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "preparedByLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "supervisorLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "verifiedByLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "approvedByLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "showPreparedBy": {
+          "type": "boolean"
+        },
+        "showSupervisor": {
+          "type": "boolean"
+        },
+        "showIncharge": {
+          "type": "boolean"
+        },
+        "showManagingDirector": {
+          "type": "boolean"
+        },
+        "signatureOptions": {
+          "type": "array",
+          "description": "Ordered list of up to 6 configurable signature slots."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyName",
+        "companyAddress",
+        "companyPhone",
+        "sheetTitle",
+        "col7Label",
+        "preparedByLabel",
+        "verifiedByLabel",
+        "approvedByLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMemberDoc": {
+      "title": "StaffMemberDoc",
+      "description": "Active security staff member record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "cardNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "defaultBasicSalary": {
+          "type": "number"
+        },
+        "accountNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nidNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "joiningDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "otherNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cardNo",
+        "designation",
+        "name",
+        "defaultBasicSalary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FormerStaffMemberDoc": {
+      "title": "FormerStaffMemberDoc",
+      "description": "Archived former staff member record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "cardNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "defaultBasicSalary": {
+          "type": "number"
+        },
+        "accountNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nidNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "joiningDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "otherNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "archivedDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 20
+        },
+        "departureReason": {
+          "type": "string",
+          "enum": ["resignation", "discharge", "dismissal", "absconding", "resigned", "absconded", "other"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cardNo",
+        "designation",
+        "name",
+        "defaultBasicSalary",
+        "archivedDate",
+        "departureReason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlySalaryEntryDoc": {
+      "title": "MonthlySalaryEntryDoc",
+      "description": "Monthly salary, allowance, and deduction figures for one staff member.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 10
+        },
+        "staffId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "basicSalary": {
+          "type": "number"
+        },
+        "overtime": {
+          "type": "number"
+        },
+        "allowance": {
+          "type": "number"
+        },
+        "replacementDuty": {
+          "type": "number"
+        },
+        "bonus": {
+          "type": "number"
+        },
+        "replacementDeduction": {
+          "type": "number"
+        },
+        "otherDeduction": {
+          "type": "number"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "signatureText": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "monthKey",
+        "staffId",
+        "basicSalary",
+        "overtime",
+        "allowance",
+        "replacementDuty",
+        "bonus",
+        "replacementDeduction",
+        "otherDeduction",
+        "remarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkLogDoc": {
+      "title": "WorkLogDoc",
+      "description": "Daily, weekly, or monthly duty hours log for one staff member.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "period": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly"],
+          "maxLength": 16
+        },
+        "periodKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+          "maxLength": 16
+        },
+        "staffId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "mainDuty": {
+          "type": "number"
+        },
+        "overtime": {
+          "type": "number"
+        },
+        "replacementDuty": {
+          "type": "number"
+        },
+        "replacementDeductionDuty": {
+          "type": "number"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "period",
+        "periodKey",
+        "staffId",
+        "mainDuty",
+        "overtime",
+        "replacementDuty",
+        "remarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaveRecordDoc": {
+      "title": "LeaveRecordDoc",
+      "description": "Leave or absence date range record for an active staff member.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "staffId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "startDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 16
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "recordType": {
+          "type": "string",
+          "enum": ["leave", "absent"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "staffId",
+        "startDate",
+        "endDate",
+        "recordType",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspace"
+      },
+      "description": "Root workspace metadata owned by a single authenticated user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/CompanySettingsDoc"
+      },
+      "description": "Company letterhead and signature settings for the workspace."
+    },
+    "/users/{userId}/staff/{staffId}": {
+      "schema": {
+        "$ref": "#/entities/StaffMemberDoc"
+      },
+      "description": "Active security staff members belonging to the workspace."
+    },
+    "/users/{userId}/formerStaff/{formerId}": {
+      "schema": {
+        "$ref": "#/entities/FormerStaffMemberDoc"
+      },
+      "description": "Archived former staff members belonging to the workspace."
+    },
+    "/users/{userId}/monthlySalaryEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/MonthlySalaryEntryDoc"
+      },
+      "description": "Monthly salary records keyed by monthKey and staffId."
+    },
+    "/users/{userId}/workLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/WorkLogDoc"
+      },
+      "description": "Daily, weekly, and monthly duty work logs per staff member."
+    },
+    "/users/{userId}/leaves/{leaveId}": {
+      "schema": {
+        "$ref": "#/entities/LeaveRecordDoc"
+      },
+      "description": "Leave and absence records for active staff members."
+    }
+  }
+}
